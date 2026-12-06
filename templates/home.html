@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Console — Wildfire Monitor FWI Predictor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        /* Custom sleek range slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #27272a;
+            height: 4px;
+            border-radius: 999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f97316;
+            cursor: pointer;
+            border: 2px solid #09090b;
+            box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-[#09090b] text-zinc-100 min-h-screen selection:bg-orange-500/30">
+
+    <!-- Navbar -->
+    <header class="border-b border-zinc-800/80 bg-[#09090b]/85 backdrop-blur-md sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <a href="{{ url_for('index') }}" class="flex items-center gap-3">
+                <div class="h-8 w-8 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
+                    </svg>
+                </div>
+                <span class="font-bold tracking-tight text-white">Wildfire Monitor <span class="text-zinc-500 font-normal text-sm">/ Console</span></span>
+            </a>
+
+            <!-- Quick Scenario Presets -->
+            <div class="flex items-center gap-2">
+                <span class="hidden md:inline text-xs text-zinc-500 mr-1">Presets:</span>
+                <button type="button" onclick="applyPreset('low')"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition">
+                    Cool Day
+                </button>
+                <button type="button" onclick="applyPreset('moderate')"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition">
+                    Dry Summer
+                </button>
+                <button type="button" onclick="applyPreset('extreme')"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition">
+                    Heatwave
+                </button>
+            </div>
+        </div>
+    </header>
+
+    {% set fd = form_data if form_data is defined else {} %}
+
+    <!-- Main Split Dashboard -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- LEFT COLUMN: Input Form (7 cols) -->
+            <form action="{{ url_for('predict_data') }}" method="post" class="lg:col-span-7 space-y-6">
+
+                <!-- Section 1: Meteorological Observations -->
+                <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">01. Meteorological Observations</h2>
+                            <p class="text-xs text-zinc-500 mt-0.5">Noon weather measurements at the observation station</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <!-- Temperature -->
+                        <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-medium text-zinc-300">Temperature</label>
+                                <span class="text-[11px] font-mono text-zinc-500">°C (22–42)</span>
+                            </div>
+                            <input type="number" step="any" name="Temperature" id="Temperature"
+                                   value="{{ fd.get('Temperature', '') }}" placeholder="32" required
+                                   oninput="syncSlider('Temperature')"
+                                   class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm font-mono text-white focus:outline-none focus:border-orange-500 mb-2.5" />
+                            <input type="range" id="Temperature_slider" min="20" max="45" step="0.5"
+                                   value="{{ fd.get('Temperature', 32) }}"
+                                   oninput="syncInput('Temperature')" class="w-full" />
+                        </div>
+
+                        <!-- Relative Humidity -->
+                        <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-medium text-zinc-300">Relative Humidity (RH)</label>
+                                <span class="text-[11px] font-mono text-zinc-500">% (21–90)</span>
+                            </div>
+                            <input type="number" step="any" name="RH" id="RH"
+                                   value="{{ fd.get('RH', '') }}" placeholder="52" required
+                                   oninput="syncSlider('RH')"
+                                   class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm font-mono text-white focus:outline-none focus:border-orange-500 mb-2.5" />
+                            <input type="range" id="RH_slider" min="15" max="95" step="1"
+                                   value="{{ fd.get('RH', 52) }}"
+                                   oninput="syncInput('RH')" class="w-full" />
+                        </div>
+
+                        <!-- Wind Speed -->
+                        <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-medium text-zinc-300">Wind Speed (Ws)</label>
+                                <span class="text-[11px] font-mono text-zinc-500">km/h (6–29)</span>
+                            </div>
+                            <input type="number" step="any" name="Ws" id="Ws"
+                                   value="{{ fd.get('Ws', '') }}" placeholder="15" required
+                                   oninput="syncSlider('Ws')"
+                                   class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm font-mono text-white focus:outline-none focus:border-orange-500 mb-2.5" />
+                            <input type="range" id="Ws_slider" min="5" max="35" step="1"
+                                   value="{{ fd.get('Ws', 15) }}"
+                                   oninput="syncInput('Ws')" class="w-full" />
+                        </div>
+
+                        <!-- Rain -->
+                        <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-medium text-zinc-300">Rainfall</label>
+                                <span class="text-[11px] font-mono text-zinc-500">mm (0–16.8)</span>
+                            </div>
+                            <input type="number" step="any" name="Rain" id="Rain"
+                                   value="{{ fd.get('Rain', '') }}" placeholder="0.0" required
+                                   oninput="syncSlider('Rain')"
+                                   class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm font-mono text-white focus:outline-none focus:border-orange-500 mb-2.5" />
+                            <input type="range" id="Rain_slider" min="0" max="20" step="0.1"
+                                   value="{{ fd.get('Rain', 0) }}"
+                                   oninput="syncInput('Rain')" class="w-full" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Fuel Moisture & Spread Indices -->
+                <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80">
+                    <div class="mb-5">
+                        <h2 class="text-sm font-semibold text-white uppercase tracking-wider">02. FWI System Sub-Indices</h2>
+                        <p class="text-xs text-zinc-500 mt-0.5">Fuel moisture codes and initial fire spread rate</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- FFMC -->
+                        <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-medium text-zinc-300">FFMC</label>
+                                <span class="text-[11px] font-mono text-zinc-500">28–96</span>
+                            </div>
+                            <input type="number" step="any" name="FFMC" id="FFMC"
+                                   value="{{ fd.get('FFMC', '') }}" placeholder="85.4" required
+                                   oninput="syncSlider('FFMC')"
+                                   class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm font-mono text-white focus:outline-none focus:border-orange-500 mb-2.5" />
+                            <input type="range" id="FFMC_slider" min="25" max="100" step="0.1"
+                                   value="{{ fd.get('FFMC', 85.4) }}"
+                                   oninput="syncInput('FFMC')" class="w-full" />
+                        </div>
+
+                        <!-- DMC -->
+                        <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-medium text-zinc-300">DMC</label>
+                                <span class="text-[11px] font-mono text-zinc-500">1–66</span>
+                            </div>
+                            <input type="number" step="any" name="DMC" id="DMC"
+                                   value="{{ fd.get('DMC', '') }}" placeholder="16.0" required
+                                   oninput="syncSlider('DMC')"
+                                   class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm font-mono text-white focus:outline-none focus:border-orange-500 mb-2.5" />
+                            <input type="range" id="DMC_slider" min="0" max="70" step="0.1"
+                                   value="{{ fd.get('DMC', 16.0) }}"
+                                   oninput="syncInput('DMC')" class="w-full" />
+                        </div>
+
+                        <!-- ISI -->
+                        <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-medium text-zinc-300">ISI</label>
+                                <span class="text-[11px] font-mono text-zinc-500">0–19</span>
+                            </div>
+                            <input type="number" step="any" name="ISI" id="ISI"
+                                   value="{{ fd.get('ISI', '') }}" placeholder="4.5" required
+                                   oninput="syncSlider('ISI')"
+                                   class="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm font-mono text-white focus:outline-none focus:border-orange-500 mb-2.5" />
+                            <input type="range" id="ISI_slider" min="0" max="20" step="0.1"
+                                   value="{{ fd.get('ISI', 4.5) }}"
+                                   oninput="syncInput('ISI')" class="w-full" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Context & Submit -->
+                <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-300 mb-2">Fire Class</label>
+                            <select name="Classes" id="Classes" required
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-orange-500">
+                                <option value="0" {% if fd.get('Classes') == '0' %}selected{% endif %}>0 — Not Fire</option>
+                                <option value="1" {% if fd.get('Classes') == '1' %}selected{% endif %}>1 — Fire</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-300 mb-2">Region</label>
+                            <select name="Region" id="Region" required
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-orange-500">
+                                <option value="0" {% if fd.get('Region') == '0' %}selected{% endif %}>0 — Bejaia Region</option>
+                                <option value="1" {% if fd.get('Region') == '1' %}selected{% endif %}>1 — Sidi-Bel Abbes Region</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3">
+                        <a href="{{ url_for('predict_data') }}"
+                           class="px-4 py-2.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                            Reset
+                        </a>
+                        <button type="submit"
+                                class="px-7 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 text-white font-semibold text-sm shadow-lg shadow-orange-500/20 transition cursor-pointer">
+                            Run FWI Prediction
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- RIGHT COLUMN: Sticky Telemetry & Output Panel (5 cols) -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+
+                <!-- Prediction Gauge Card -->
+                <div class="p-6 rounded-2xl bg-zinc-900/80 border border-zinc-800 shadow-2xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-xs font-mono uppercase tracking-wider text-zinc-400">Inference Output</span>
+                        <span class="text-[11px] font-mono text-zinc-500">Ridge Regression</span>
+                    </div>
+
+                    {% if results is defined %}
+                        {% set fwi = results | float %}
+                        {% set clamped = 30 if fwi > 30 else (0 if fwi < 0 else fwi) %}
+                        {% set pct = (clamped / 30.0) %}
+                        {% set dash_offset = 251.2 - (pct * 251.2) %}
+
+                        {% if fwi < 5 %}
+                            {% set tier = "Low Danger" %}
+                            {% set color = "#10b981" %}
+                            {% set badge_cls = "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" %}
+                            {% set advice = "Surface fuels are moist. Ignition probability is minimal and fires are easily controlled." %}
+                        {% elif fwi < 12 %}
+                            {% set tier = "Moderate Danger" %}
+                            {% set color = "#f59e0b" %}
+                            {% set badge_cls = "bg-amber-500/15 text-amber-300 border-amber-500/30" %}
+                            {% set advice = "Fine fuels are drying. Moderate spread potential; routine monitoring recommended." %}
+                        {% elif fwi < 21 %}
+                            {% set tier = "High Danger" %}
+                            {% set color = "#f97316" %}
+                            {% set badge_cls = "bg-orange-500/15 text-orange-300 border-orange-500/30" %}
+                            {% set advice = "High ignition risk and rapid surface spread. Active fire patrols advised." %}
+                        {% else %}
+                            {% set tier = "Extreme Danger" %}
+                            {% set color = "#ef4444" %}
+                            {% set badge_cls = "bg-red-500/15 text-red-300 border-red-500/30" %}
+                            {% set advice = "Critical wildfire conditions. High-intensity crowning fires possible; immediate alert." %}
+                        {% endif %}
+
+                        <!-- Semi-Circle SVG Gauge -->
+                        <div class="flex flex-col items-center py-4">
+                            <div class="relative w-64 h-36 flex items-end justify-center">
+                                <svg viewBox="0 0 200 110" class="w-full h-full overflow-visible">
+                                    <!-- Background Arc -->
+                                    <path d="M 20 100 A 80 80 0 0 1 180 100"
+                                          fill="none" stroke="#27272a" stroke-width="14" stroke-linecap="round" />
+                                    <!-- Value Arc -->
+                                    <path d="M 20 100 A 80 80 0 0 1 180 100"
+                                          fill="none" stroke="{{ color }}" stroke-width="14" stroke-linecap="round"
+                                          stroke-dasharray="251.2" stroke-dashoffset="{{ dash_offset }}"
+                                          style="transition: stroke-dashoffset 0.8s ease-out;" />
+                                </svg>
+                                <div class="absolute bottom-1 text-center">
+                                    <p class="text-4xl font-extrabold font-mono text-white tracking-tight">{{ "%.2f"|format(fwi) }}</p>
+                                    <p class="text-[11px] font-mono text-zinc-500 uppercase mt-0.5">FWI Score</p>
+                                </div>
+                            </div>
+
+                            <span class="mt-4 inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold border {{ badge_cls }}">
+                                {{ tier }}
+                            </span>
+                        </div>
+
+                        <div class="mt-4 p-4 rounded-xl bg-zinc-950/80 border border-zinc-800/80 text-xs text-zinc-300 leading-relaxed">
+                            <span class="font-semibold text-white">Advisory:</span> {{ advice }}
+                        </div>
+
+                    {% else %}
+                        <!-- Empty State before first prediction -->
+                        <div class="py-12 text-center">
+                            <div class="w-12 h-12 rounded-2xl bg-zinc-800/80 border border-zinc-700/50 flex items-center justify-center mx-auto mb-4 text-zinc-400">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                                </svg>
+                            </div>
+                            <p class="text-sm font-medium text-zinc-200">Awaiting Telemetry Input</p>
+                            <p class="text-xs text-zinc-500 mt-1 max-w-xs mx-auto">
+                                Adjust the sliders, type values, or pick a <span class="text-zinc-300">Preset</span> in the top bar and click <span class="text-orange-400">Run FWI Prediction</span>.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Reference Scale Card -->
+                <div class="p-5 rounded-2xl bg-zinc-900/40 border border-zinc-800/80">
+                    <h3 class="text-xs font-mono uppercase tracking-wider text-zinc-400 mb-3">FWI Danger Scale</h3>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-2 text-zinc-300"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Low</span>
+                            <span class="font-mono text-zinc-500">0.0 – 4.9</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-2 text-zinc-300"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Moderate</span>
+                            <span class="font-mono text-zinc-500">5.0 – 11.9</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-2 text-zinc-300"><span class="w-2 h-2 rounded-full bg-orange-500"></span>High</span>
+                            <span class="font-mono text-zinc-500">12.0 – 20.9</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-2 text-zinc-300"><span class="w-2 h-2 rounded-full bg-red-500"></span>Extreme</span>
+                            <span class="font-mono text-zinc-500">21.0+</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function syncInput(id) {
+            document.getElementById(id).value = document.getElementById(id + '_slider').value;
+        }
+        function syncSlider(id) {
+            const val = document.getElementById(id).value;
+            if (val !== '') document.getElementById(id + '_slider').value = val;
+        }
+
+        const PRESETS = {
+            low:      { Temperature: 26, RH: 76, Ws: 14, Rain: 2.0, FFMC: 58.2, DMC: 3.1,  ISI: 0.8,  Classes: "0", Region: "0" },
+            moderate: { Temperature: 32, RH: 54, Ws: 15, Rain: 0.0, FFMC: 85.4, DMC: 16.0, ISI: 4.5,  Classes: "1", Region: "0" },
+            extreme:  { Temperature: 39, RH: 32, Ws: 21, Rain: 0.0, FFMC: 93.8, DMC: 48.2, ISI: 14.2, Classes: "1", Region: "1" }
+        };
+
+        function applyPreset(level) {
+            const data = PRESETS[level];
+            for (const [key, val] of Object.entries(data)) {
+                const el = document.getElementById(key);
+                if (el) el.value = val;
+                const slider = document.getElementById(key + '_slider');
+                if (slider) slider.value = val;
+            }
+        }
+    </script>
+
+</body>
+</html>

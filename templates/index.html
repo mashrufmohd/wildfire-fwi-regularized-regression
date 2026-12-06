@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wildfire Monitor — Wildfire FWI Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .bg-grid {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="bg-[#09090b] text-zinc-100 min-h-screen flex flex-col justify-between bg-grid selection:bg-orange-500/30">
+
+    <!-- Top Nav -->
+    <header class="border-b border-zinc-800/80 bg-[#09090b]/80 backdrop-blur-md sticky top-0 z-20">
+        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="h-8 w-8 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
+                    </svg>
+                </div>
+                <span class="font-bold tracking-tight text-white text-lg">Wildfire Monitor <span class="text-zinc-500 font-normal text-sm">FWI</span></span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Model Ready
+                </span>
+                <a href="{{ url_for('predict_data') }}"
+                   class="px-4 py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-sm font-semibold transition">
+                    Open Dashboard
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <main class="max-w-5xl mx-auto px-6 py-20 sm:py-28 text-center relative">
+        <div class="absolute inset-x-0 top-10 -z-10 flex justify-center pointer-events-none">
+            <div class="w-[500px] h-[250px] bg-orange-600/15 blur-[120px] rounded-full"></div>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-400 mb-6">
+            <span class="text-orange-400">Ridge Regression</span>
+            <span>&bull;</span>
+            <span>Algerian Forest Fires Dataset</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.1] mb-6">
+            Predict Wildfire Intensity with <br class="hidden sm:block" />
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-amber-300 to-red-400">
+                Real-Time FWI Telemetry
+            </span>
+        </h1>
+
+        <p class="text-zinc-400 text-base sm:text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
+            An end-to-end machine learning web application that forecasts the Fire Weather Index (FWI) from meteorological conditions and Canadian Forest Fire Weather sub-indices across Bejaia and Sidi-Bel Abbes.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20">
+            <a href="{{ url_for('predict_data') }}"
+               class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 text-white font-semibold shadow-lg shadow-orange-500/25 transition flex items-center justify-center gap-2">
+                Launch Prediction Console
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                </svg>
+            </a>
+        </div>
+
+        <!-- Architecture / Spec Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
+            <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 hover:border-zinc-700 transition">
+                <p class="text-xs font-mono uppercase text-orange-400 mb-2">01 / Preprocessing</p>
+                <h3 class="text-white font-semibold mb-1">StandardScaler Pipeline</h3>
+                <p class="text-sm text-zinc-400">Zero-mean, unit-variance feature scaling serialized via Pickle for consistent inference.</p>
+            </div>
+            <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 hover:border-zinc-700 transition">
+                <p class="text-xs font-mono uppercase text-orange-400 mb-2">02 / Algorithm</p>
+                <h3 class="text-white font-semibold mb-1">L2 Regularized Ridge</h3>
+                <p class="text-sm text-zinc-400">Handles multicollinearity across correlated moisture indices (FFMC, DMC, ISI) without overfitting.</p>
+            </div>
+            <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 hover:border-zinc-700 transition">
+                <p class="text-xs font-mono uppercase text-orange-400 mb-2">03 / Output</p>
+                <h3 class="text-white font-semibold mb-1">Actionable Risk Tiers</h3>
+                <p class="text-sm text-zinc-400">Maps continuous FWI scores to Low, Moderate, High, Very High, and Extreme danger levels.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-zinc-800/80 py-6 text-center text-xs text-zinc-500 font-mono">
+        Wildfire Monitor FWI &bull; Flask + Scikit-Learn + Ridge Regression
+    </footer>
+
+</body>
+</html>

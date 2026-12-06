@@ -74,3 +74,5 @@ dist/
 *.joblib
 *.pkl
 *.pickle
+!models/ridge_reg.pickle
+!models/scaler.pickle
